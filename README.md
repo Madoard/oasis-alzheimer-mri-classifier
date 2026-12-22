@@ -80,7 +80,6 @@ Pipeline de Visão Computacional e *Transfer Learning* com **MobileNetV2** para 
 ### ✦ Limitações e Próximos Passos
 
 - **Validação separada do teste:** Os checkpoints foram monitorados pelo AUC do conjunto de teste; no Experimento 4, o melhor resultado ocorreu na última época (8ª), mantendo o resultado final inalterado. Como evolução (v2), o ideal é fixar o número de épocas ou separar um conjunto de **validação** por paciente para seleção de hiperparâmetros.
-- **Reprodutibilidade do split:** Incluir no repositório o script responsável por gerar o `dataset_colab.csv` com a checagem explícita de zero pacientes em comum entre treino e teste.
 - **Grad-CAM quantitativo:** Medir numericamente a fração do mapa de ativação que cai fora da região cerebral em todo o conjunto de teste.
 - **Interface interativa:** Disponibilizar uma aplicação simples em **Streamlit** para upload de imagens e visualização do Grad-CAM em tempo real.
 
