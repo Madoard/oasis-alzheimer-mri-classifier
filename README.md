@@ -68,8 +68,7 @@ Pipeline de Visão Computacional e *Transfer Learning* com **MobileNetV2** para 
 
 1. **Clone o repositório:**
    ```bash
-   git clone [https://github.com/Madoard/oasis-alzheimer-mri-classifier.git](https://github.com/Madoard/oasis-alzheimer-mri-classifier.git)
-   cd oasis-alzheimer-mri-classifier
+   git clone https://github.com/Madoard/oasis-alzheimer-mri-classifier.git
    ```
 2. **Instale as dependências:**
    ```bash
