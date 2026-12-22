@@ -22,8 +22,6 @@
 
 Classifica fatias 2D de ressonância magnética cerebral do dataset **OASIS** entre **`NonDemented`** e **`Demented`**. Mais do que maximizar métricas iniciais, o foco deste projeto foi **auditar o comportamento do modelo**: utilizando mapas de calor (**Grad-CAM**), identifiquei e tratei casos de *shortcut learning* relacionados ao fundo preto e à orientação estrutural das imagens.
 
-> *Nota de transparência:* Projeto de estudo desenvolvido em ambiente acadêmico e de portfólio, com apoio de documentação técnica e ferramentas de IA para acelerar a implementação em PyTorch. O foco principal foi compreender a lógica do pipeline, formular hipóteses experimentais e validar criticamente os resultados.
-
 ### ✦ Tecnologias
 
 - **Python 3.x:** Linguagem principal para orquestração do pipeline, pré-processamento e avaliação dos experimentos.
