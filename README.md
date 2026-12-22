@@ -29,7 +29,7 @@ Pipeline de Visão Computacional e *Transfer Learning* com **MobileNetV2** para 
 ### ✦ Metodologia e Dados
 
 - **Dataset:** OASIS MRI (`dataset_colab.csv`).
-- **Separação por paciente:** Divisão realizada estritamente **por paciente** para impedir que fatias cerebrais do mesmo indivíduo apareçam simultaneamente no treino e no teste.
+- **Separação por paciente:** Divisão realizada estritamente **por paciente** via script [`mapear_imagens.py`](mapear_imagens.py) (com checagem explícita de **0 pacientes em comum** entre treino e teste) para impedir que fatias cerebrais do mesmo indivíduo apareçam simultaneamente nos dois conjuntos.
   - *Pacientes no treino:* `348`
   - *Pacientes no teste:* `88`
 - **Referência (baseline trivial):** Como o conjunto de teste possui 600 imagens `NonDemented` em 1.000, um modelo que previsse sempre `NonDemented` já atingiria **60,0%** de acurácia — referência utilizada para contextualizar os ganhos reais do classificador.
