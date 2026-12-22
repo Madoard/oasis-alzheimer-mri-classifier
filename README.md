@@ -65,7 +65,7 @@ Classifica fatias 2D de ressonância magnética cerebral do dataset **OASIS** en
 *(Suba os prints na pasta `assets/` do repositório com os nomes abaixo)*
 
 <div align="center">
-  <img src="assets/01-vies-orientacao.png.png" alt="Comparação de orientação entre NonDemented e Demented" width="85%" />
+  <img src="03/01-vies-orientacao.png.png" alt="Comparação de orientação entre NonDemented e Demented" width="85%" />
   <p><i>Assimetria de orientação identificada entre classes: maior proporção de fatias verticais/rotacionadas em <b>Demented</b>.</i></p>
   <br/>
   <img src="assets/gradcam-exp4.png" alt="Grad-CAM do Experimento 4" width="75%" />
