@@ -7,7 +7,7 @@
   <p>
     <i>Pipeline de Visão Computacional em PyTorch (MobileNetV2) para classificação binária de ressonâncias magnéticas (MRI), com foco em auditoria visual, prevenção de data leakage e mitigação de vieses via Grad-CAM.</i>
   </p>
-
+> **Aviso Ético:** Este é um projeto estritamente educacional e de portfólio, desenvolvido para estudo de Visão Computacional e boas práticas em Ciência de Dados. O modelo **não** possui validação clínica e **não** deve ser utilizado para diagnóstico ou tomada de decisão médica.
   <p>
     <img src="https://img.shields.io/badge/Python-FFB7C5?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
     <img src="https://img.shields.io/badge/PyTorch-E6E6FA?style=for-the-badge&logo=pytorch&logoColor=555555" alt="PyTorch" />
