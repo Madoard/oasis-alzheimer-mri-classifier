@@ -1,65 +1,37 @@
-<div align="center">
+# 🧠 Classificador de Alzheimer em Ressonância Magnética (OASIS MRI)
 
-  <p>─────────────────────── ✦ ───────────────────────</p>
+Projeto de Visão Computacional e Aprendizado Profundo desenvolvido com **PyTorch** e **MobileNetV2** para classificação binária de imagens de ressonância magnética cerebral (`NonDemented` vs. `Demented`) a partir do dataset **OASIS MRI**.
 
-  <h1>꒰ა OASIS Alzheimer's MRI Classifier ໒꒱</h1>
-
-  <p>
-    <i>Pipeline de Visão Computacional em PyTorch (MobileNetV2) para classificação binária de ressonâncias magnéticas (MRI), com foco em auditoria visual, prevenção de data leakage e mitigação de vieses via Grad-CAM.</i>
-  </p>
 > **Aviso Ético:** Este é um projeto estritamente educacional e de portfólio, desenvolvido para estudo de Visão Computacional e boas práticas em Ciência de Dados. O modelo **não** possui validação clínica e **não** deve ser utilizado para diagnóstico ou tomada de decisão médica.
 
-  <p>
-    <img src="https://img.shields.io/badge/Python-FFB7C5?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
-    <img src="https://img.shields.io/badge/PyTorch-E6E6FA?style=for-the-badge&logo=pytorch&logoColor=555555" alt="PyTorch" />
-    <img src="https://img.shields.io/badge/Pandas-FFD1DC?style=for-the-badge&logo=pandas&logoColor=white" alt="Pandas" />
-    <img src="https://img.shields.io/badge/Google%20Colab-E6E6FA?style=for-the-badge&logo=googlecolab&logoColor=555555" alt="Google Colab" />
-  </p>
-</div>
+---
 
-<br/>
+### ✦ Visão Geral e Metodologia
 
-### ✦ Resumo
+O foco principal deste projeto não foi apenas buscar uma acurácia alta, mas **auditar o comportamento do modelo** para evitar armadilhas comuns em imagens médicas, como *data leakage* (vazamento de dados) e atalhos visuais (*shortcuts*).
 
-Classifica fatias 2D de ressonância magnética cerebral do dataset **OASIS** entre **`NonDemented`** e **`Demented`**. Mais do que maximizar métricas iniciais, o foco deste projeto foi **auditar o comportamento do modelo**: utilizando mapas de calor (**Grad-CAM**), identifiquei e tratei casos de *shortcut learning* relacionados ao fundo preto e à orientação estrutural das imagens.
+* **Dataset:** OASIS MRI (`dataset_colab.csv`).
+* **Separação dos dados:** Divisão realizada **por paciente** (evitando que fatias do mesmo paciente apareçam no treino e no teste simultaneamente).
+  * *Pacientes no treino:* `[inserir número]`
+  * *Pacientes no teste:* `[inserir número]`
+* **Referência (baseline trivial):** Como o conjunto de teste possui 600 imagens `NonDemented` em 1.000, um modelo que previsse sempre `NonDemented` já atingiria **60,0%** de acurácia — referência utilizada para contextualizar os ganhos reais do modelo.
+* **Modelo base:** `MobileNetV2` (Transfer Learning com PyTorch).
+* **Explicabilidade:** Mapas de calor **Grad-CAM** gerados em cada etapa para inspecionar quais regiões da imagem influenciaram a decisão do modelo.
 
-### ✦ Tecnologias
+---
 
-- **Python 3.x:** Linguagem principal para orquestração do pipeline, pré-processamento e avaliação dos experimentos.
-- **PyTorch & Torchvision:** Construção de `Dataset`/`DataLoader`, *Transfer Learning* e *fine-tuning* com **MobileNetV2**.
-- **NumPy & Pillow (PIL):** Manipulação matricial das imagens, recorte de fundo preto e *padding* quadrado para preservação de proporção.
-- **Pandas & Scikit-learn:** Leitura do `dataset_colab.csv` e cálculo de métricas (`Accuracy`, `Recall`, `F1-Score` e `ROC-AUC`).
-- **Matplotlib:** Visualização comparativa das amostras e sobreposição dos mapas de calor **Grad-CAM**.
+### ✦ Diário de Bordo e Experimentos
 
-### ✦ Metodologia e Pré-processamento
+| Experimento | Descrição | Acurácia | Recall (`Demented`) | AUC | Principais Achados |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **01. Baseline** | Treino inicial sem tratamento de bordas | ~82,1% | — | — | Grad-CAM revelou atalho no fundo preto/bordas da imagem. |
+| **02. Crop** | Recorte automático para reduzir fundo preto | — | — | — | Reduziu ruído periférico, mas revelou assimetria nas fatias. |
+| **03. Orientação** | Auditoria de orientação e proporção do dataset | — | — | — | Identificado viés de orientação: mais fatias verticais/rotacionadas em `Demented`. |
+| **04. Fine-tuning** | Data Augmentation + Fine-tuning leve (8 épocas) | **82,50%** | **83,50%** | **0,9096** | Ativações centralizadas em `Demented` e resíduo de borda residual em `NonDemented`. |
 
-- **Prevenção de *Data Leakage*:** Divisão entre treino e teste realizada **por paciente** (*patient-level split*), garantindo que fatias do mesmo indivíduo não coexistam nos dois conjuntos.
-- **Amostra experimental:** 4.000 imagens de treino e 1.000 imagens de teste (`600 NonDemented` e `400 Demented`).
-- **Normalização geométrica (`crop_and_pad_brain`):** Remoção do excesso de fundo preto seguida de *padding* quadrado para evitar distorção de aspecto, combinada com `RandomRotation(180)` e *flips* no treino para mitigar viés de orientação.
+*(Métricas agregadas elevadas não substituem auditoria qualitativa — especialmente em aplicações na área da saúde.)*
 
-<p align="center">─────────────────────── · ───────────────────────</p>
-
-### ✦ Evolução dos Experimentos
-
-| Experimento | Estratégia | Épocas | Acurácia | Recall | F1-Score | AUC | Diagnóstico (Grad-CAM) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **1. Baseline** | Imagens brutas (base congelada) | 3 | 82.10% | 83.75% | ~79.00% | 0.8883 | *Shortcut learning* no fundo preto em `NonDemented`. |
-| **2. Crop simples** | `crop_brain` (redimensionamento p/ 224x224) | 3 | 77.70% | 61.50% | — | 0.8813 | Sinais de *overfitting* e atenção residual nas bordas. |
-| **3. Pad + Rotação** | `crop_and_pad_brain` + `RandomRotation(180)` | 3 | 74.90% | 53.75% | — | 0.8427 | Foco concentrado no tecido cerebral, porém modelo subtreinado. |
-| **4. Fine-tuning leve** | `pad + rot` + últimos 2 blocos descongelados | 8 | **82.50%** | **83.50%** | **79.24%** | **0.9096** | Foco interno consistente em `Demented` (0.92–0.93); resíduo de borda em `NonDemented`. |
-
-<p align="center">─────────────────────── · ───────────────────────</p>
-
-### ✦ Principais Achados da Auditoria
-
-- ***Shortcut Learning* no fundo preto:** Embora o Baseline tenha alcançado **82.10% de acurácia** e **0.8883 de AUC**, o Grad-CAM revelou que as previsões `NonDemented` apoiavam-se majoritariamente nas regiões de fundo preto externas ao cérebro.
-- **Viés estrutural de orientação:** A inspeção de 200 amostras por classe evidenciou uma assimetria clara na proporção largura/altura (L/A):
-  - **`NonDemented`:** média L/A de `1.41` — 173 horizontais (`86.5%`) e 27 verticais (`13.5%`).
-  - **`Demented`:** média L/A de `1.23` — 133 horizontais (`73.9%`) e 47 verticais (`26.1%`).
-  - Essa diferença permitia ao modelo associar orientação horizontal à classe negativa como atalho estatístico.
-- **Limitação remanescente:** Mesmo atingindo **0.9096 de AUC** no Experimento 4, algumas amostras `NonDemented` (`0.00` e `0.01`) ainda apresentaram ativações nas bordas pretas, reforçando que **métricas agregadas elevadas não substituem auditoria qualitativa em aplicações médicas**.
-
-<p align="center">─────────────────────── · ───────────────────────</p>
+---
 
 ### ✦ Evidências Visuais
 
@@ -75,23 +47,27 @@ Classifica fatias 2D de ressonância magnética cerebral do dataset **OASIS** en
   <p><i>Experimento 4 (<b>0.9096 AUC</b>): ativações centralizadas em <b>Demented</b> (0.92 e 0.93) e resíduo de borda em <b>NonDemented</b> (0.00 e 0.01).</i></p>
 </div>
 
-<p align="center">─────────────────────── · ───────────────────────</p>
+---
 
 ### ✦ Como Executar
 
-1. Prepare o dataset **OASIS** e gere o arquivo `dataset_colab.csv` contendo a coluna `split` (`train`/`test`) particionada por paciente.
-2. Abra o notebook no **Google Colab** (recomendado habilitar GPU `T4`).
-3. Execute as células sequencialmente para reproduzir os 4 experimentos e gerar os mapas de calor Grad-CAM.
+1. Faça o clone do repositório:
+```bash
+git clone https://github.com/Madoard/oasis-alzheimer-mri-classifier.git
+cd oasis-alzheimer-mri-classifier
+```
 
-### ✦ Próximos Passos (v2.0)
+2. Instale as dependências:
+```bash
+pip install -r requirements.txt
+```
 
-- [ ] Desenvolver uma interface interativa em **Streamlit** (seguindo o padrão do *DataTalker SQL*) para upload de fatias MRI e visualização lado a lado da predição e do mapa Grad-CAM *(uso estritamente educacional)*.
-- [ ] Exportar e versionar os pesos do melhor checkpoint (`.pth`) para inferência desacoplada do treinamento.
-- [ ] Implementar alinhamento espacial das fatias no pré-processamento para eliminar definitivamente o ruído de borda na classe `NonDemented`.
+3. Abra o notebook `oasis_alzheimer_mri_classifier.ipynb` no **Google Colab** (recomendado com GPU/CUDA) ou Jupyter Notebook para reproduzir o treinamento e a geração dos mapas Grad-CAM.
 
-<br/>
+---
 
-<div align="center">
-  <p>°•. ✦ .•° ────── ꒰ ✦ ꒱ ────── °•. ✦ .•°</p>
-  <p><i>Feito por <b>Eduarda Gonçalves</b></i></p>
-</div>
+### ✦ Limitações e Próximos Passos
+
+* **Limitação metodológica:** A comparação entre os experimentos foi realizada sobre o mesmo conjunto de teste (ainda que separado por paciente). Como evolução (v2), o ideal é separar um conjunto de **validação** por paciente para escolha de hiperparâmetros/experimentos e manter o teste exclusivamente para avaliação final.
+* **Grad-CAM quantitativo:** Medir numericamente a fração do mapa de ativação que cai fora da região cerebral em todo o conjunto de teste.
+* **Interface interativa:** Disponibilizar uma aplicação simples em **Streamlit** para upload de imagens e visualização do Grad-CAM em tempo real.
