@@ -41,9 +41,9 @@ Pipeline de Visão Computacional e *Transfer Learning* com **MobileNetV2** para 
 
 | Experimento | Descrição | Acurácia | Recall (`Demented`) | AUC | Principais Achados |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| **01. Baseline** | Treino inicial sem tratamento de bordas | ~82,1% | — | — | Grad-CAM revelou atalho no fundo preto/bordas da imagem. |
-| **02. Crop** | Recorte automático para reduzir fundo preto | — | — | — | Reduziu ruído periférico, mas revelou assimetria nas fatias. |
-| **03. Orientação** | Auditoria de orientação e proporção do dataset | — | — | — | Identificado viés de orientação: mais fatias verticais/rotacionadas em `Demented`. |
+| **01. Baseline** | Treino inicial sem tratamento de bordas | 82,20% | 81,00% | 0,8876 | Grad-CAM revelou atalho no fundo preto/bordas da imagem. |
+| **02. Crop** | Recorte automático para reduzir fundo preto | 79,60% | 70,25% | 0,8835 | Reduziu ruído periférico, mas revelou assimetria nas fatias. |
+| **03. Padding + Rotação** | Recorte com padding, rotação e auditoria de orientação | 74,70% | 63,50% | 0,8347 | Identificado viés de orientação: mais fatias verticais/rotacionadas em `Demented`. |
 | **04. Fine-tuning** | Data Augmentation + Fine-tuning leve (8 épocas) | **82,50%** | **83,50%** | **0,9096** | Ativações centralizadas em `Demented` e resíduo de borda em `NonDemented`. |
 
 <p align="center"><i>Métricas agregadas elevadas não substituem auditoria qualitativa — especialmente em aplicações na área da saúde.</i></p>
@@ -76,11 +76,12 @@ Pipeline de Visão Computacional e *Transfer Learning* com **MobileNetV2** para 
    pip install -r requirements.txt
    ```
 3. **Execute o notebook:**
-   Abra o arquivo `oasis_alzheimer_mri_classifier.ipynb` no **Google Colab** (recomendado com GPU/CUDA) ou Jupyter Notebook para reproduzir o treinamento e os mapas Grad-CAM.
+   Abra o arquivo `alzheimer_mri_mobilenetv2.ipynb` no **Google Colab** (recomendado com GPU/CUDA) ou Jupyter Notebook para reproduzir o treinamento e os mapas Grad-CAM.
 
 ### ✦ Limitações e Próximos Passos
 
-- **Validação separada do teste:** A comparação entre os experimentos foi realizada sobre o mesmo conjunto de teste (ainda que separado por paciente). Como evolução (v2), o ideal é separar um conjunto de **validação** por paciente para seleção de hiperparâmetros e manter o teste exclusivamente para avaliação final.
+- **Validação separada do teste:** Os checkpoints foram monitorados pelo AUC do conjunto de teste; no Experimento 4, o melhor resultado ocorreu na última época (8ª), mantendo o resultado final inalterado. Como evolução (v2), o ideal é fixar o número de épocas ou separar um conjunto de **validação** por paciente para seleção de hiperparâmetros.
+- **Reprodutibilidade do split:** Incluir no repositório o script responsável por gerar o `dataset_colab.csv` com a checagem explícita de zero pacientes em comum entre treino e teste.
 - **Grad-CAM quantitativo:** Medir numericamente a fração do mapa de ativação que cai fora da região cerebral em todo o conjunto de teste.
 - **Interface interativa:** Disponibilizar uma aplicação simples em **Streamlit** para upload de imagens e visualização do Grad-CAM em tempo real.
 
