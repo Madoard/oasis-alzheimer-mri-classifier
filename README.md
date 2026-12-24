@@ -135,9 +135,6 @@ pip install -r requirements.txt
 
 4. **Execute o notebook:** abra `0-alzheimer_mri_mobilenetv2.ipynb` no Jupyter ou VS Code e execute as células em ordem.
 
-### ✦ Interface Streamlit
-
-O `streamlit_app.py` não faz inferência do modelo nesta versão: o upload exibe a imagem, mas não gera previsão nem Grad-CAM. A interface não foi alterada nesta revisão e não deve ser descrita como uma aplicação de classificação em tempo real.
 
 ### ✦ Limitações
 
