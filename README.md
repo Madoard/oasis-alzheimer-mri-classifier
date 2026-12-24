@@ -5,7 +5,7 @@
   <h1>꒰ა OASIS Alzheimer MRI Classifier ໒꒱</h1>
 
   <p>
-    <i>Classificador binário de ressonância magnética cerebral em PyTorch (MobileNetV2) com auditoria qualitativa via Grad-CAM e separação por paciente.</i>
+    <i>Classificador experimental de fatias de ressonância magnética com MobileNetV2 e PyTorch, separação por paciente e auditorias exploratórias com Grad-CAM.</i>
   </p>
 
   <p>
@@ -16,7 +16,7 @@
   </p>
 
   <p>
-    <sub><i>⚠ <b>Aviso Ético:</b> Projeto estritamente educacional e de portfólio. O modelo não possui validação clínica e não substitui diagnóstico médico.</i></sub>
+    <sub><i>⚠ <b>Aviso ético:</b> Projeto educacional e de portfólio. O modelo não possui validação clínica e não deve ser usado para triagem ou diagnóstico médico.</i></sub>
   </p>
 </div>
 
@@ -24,64 +24,91 @@
 
 ### ✦ Resumo
 
-Pipeline de Visão Computacional e *Transfer Learning* com **MobileNetV2** para classificação binária de imagens de ressonância magnética (`NonDemented` vs. `Demented`) do dataset **OASIS MRI**. O foco principal foi **auditar o comportamento do modelo** para evitar armadilhas comuns em imagens médicas, como *data leakage* (vazamento de dados) e atalhos visuais (*shortcuts*).
+Pipeline experimental de visão computacional com **MobileNetV2** para classificar fatias de MRI em `NonDemented` e `Demented`. O foco metodológico inclui separação por paciente, avaliação por paciente e auditorias exploratórias de fatores demográficos e mapas Grad-CAM.
 
-### ✦ Metodologia e Dados
+Na base atual, `target=1` reúne as categorias `MildDemented`, `ModerateDemented` e `VeryMildDemented`; `target=0` corresponde a `NonDemented`. A classificação é experimental e não representa uma avaliação clínica.
 
-- **Dataset:** OASIS MRI (`dataset_colab.csv`).
-- **Separação por paciente:** Os conjuntos de treino (`treino_limpo.csv`) e teste (`teste_limpo.csv`) foram divididos sem sobreposição de indivíduos, e o script [`mapear_imagens.py`](mapear_imagens.py) mapeia as imagens para cada split com checagem explícita de **0 pacientes em comum** entre eles.
-  - *Pacientes no treino:* `348`
-  - *Pacientes no teste:* `88`
-- **Referência (baseline trivial):** Como o conjunto de teste possui 600 imagens `NonDemented` em 1.000, um modelo que previsse sempre `NonDemented` já atingiria **60,0%** de acurácia — referência utilizada para contextualizar os ganhos reais do classificador.
-- **Explicabilidade (Grad-CAM):** Mapas de calor gerados a cada experimento para inspecionar quais regiões da imagem influenciaram a decisão da rede.
+### ✦ Dados e divisão
 
-<p align="center">─────────────────────── · ───────────────────────</p>
+- **Base usada pelo pipeline atual:** `dataset_filtrado_60mais.csv`.
+- **Filtro aplicado na preparação da base:** idade `Age >= 60` e `CDR` preenchido.
+- **Tamanho verificado:** 57.815 imagens — 19.745 da classe `NonDemented` e 38.070 da classe `Demented`.
+- **Imagens por split original:** 44.648 no treino e 13.167 no teste.
+- **Separação por paciente:** 155 pacientes no split de treino original e 43 no teste, sem pacientes compartilhados.
+- **Validação:** o conjunto de treino é dividido novamente por `patient_id` usando `GroupShuffleSplit` com `test_size=0.15`. Na divisão verificada, ficaram 131 pacientes para treino, 24 para validação e 43 para teste. A divisão de validação não é estratificada por `target`.
 
-### ✦ Diário de Bordo e Experimentos
+O baseline trivial de **60%** citado em experimentos antigos referia-se a outro conjunto de teste, com 1.000 imagens e outra distribuição de classes. Ele não deve ser aplicado automaticamente à base 60+ atual.
 
-| Experimento | Descrição | Acurácia | Recall (`Demented`) | AUC | Principais Achados |
+### ✦ Pipeline atual do notebook
+
+- **Modelo:** MobileNetV2 com pesos pré-treinados; os dois últimos blocos convolucionais e o classificador são ajustados.
+- **Treinamento:** `BCEWithLogitsLoss` com ponderação de classe, Adam, até 8 épocas e *early stopping* com paciência 3.
+- **Seleção do checkpoint:** AUC de validação agregada por paciente. As probabilidades das fatias de cada paciente são combinadas pela média.
+- **Pré-processamento:** recorte aproximado do fundo usando limiar de intensidade `15` e *padding* quadrado. Isso **não é segmentação nem máscara cerebral**.
+- **Aumento de dados:** rotação de até `10°` e pequenas translações e alterações de escala. O pipeline atual não usa flips.
+- **Avaliação:** o notebook calcula métricas no teste por imagem e por paciente; a avaliação por paciente usa a média das probabilidades das fatias e limiar `0.5`.
+
+### ✦ Histórico dos experimentos
+
+Os valores abaixo são os que estavam registrados para experimentos anteriores. Eles não foram revalidados com a base 60+ atual e **não devem ser apresentados como resultados do pipeline atual**.
+
+| Experimento histórico | Configuração registrada | Acurácia | Recall (`Demented`) | AUC | Observação |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| **01. Baseline** | Treino inicial sem tratamento de bordas | 82,20% | 81,00% | 0,8876 | Grad-CAM revelou atalho no fundo preto/bordas da imagem. |
-| **02. Crop** | Recorte automático para reduzir fundo preto | 79,60% | 70,25% | 0,8835 | Reduziu ruído periférico, mas revelou assimetria nas fatias. |
-| **03. Padding + Rotação** | Recorte com padding, rotação e auditoria de orientação | 74,70% | 63,50% | 0,8347 | Identificado viés de orientação: mais fatias verticais/rotacionadas em `Demented`. |
-| **04. Fine-tuning** | Data Augmentation + Fine-tuning leve (8 épocas) | **82,50%** | **83,50%** | **0,9096** | Ativações centralizadas em `Demented` e resíduo de borda em `NonDemented`. |
+| **01. Baseline** | Sem tratamento de bordas | 82,20% | 81,00% | 0,8876 | Grad-CAM foi usado para inspeção qualitativa. |
+| **02. Crop** | Recorte automático | 79,60% | 70,25% | 0,8835 | Experimento anterior à base filtrada 60+. |
+| **03. Padding + rotação** | Recorte, padding e aumento de dados | 74,70% | 63,50% | 0,8347 | Experimento anterior à base filtrada 60+. |
+| **04. Fine-tuning** | Data augmentation e fine-tuning | 82,50% | 83,50% | 0,9096 | Resultado histórico; divisão e conjunto não devem ser confundidos com a avaliação atual. |
+| **Pipeline 60+ revisado** | Seleção por AUC de validação por paciente | — | — | — | Aguardando nova execução para gerar métricas desta versão. |
 
-<p align="center"><i>Métricas agregadas elevadas não substituem auditoria qualitativa — especialmente em aplicações na área da saúde.</i></p>
+Na execução local anterior à revisão mais recente, foi registrada AUC de validação **0,7714 por imagem**, na época 3. Essa métrica não é AUC por paciente e não representa um resultado da versão atual, que passou a selecionar o checkpoint pela validação agregada por paciente.
 
-### ✦ Evidências Visuais
+### ✦ Grad-CAM e auditorias
 
-<div align="center">
-  <img src="03/01-vies-orientacao.png.png" alt="Comparação de orientação entre NonDemented e Demented" width="85%" />
-  <p><i>Assimetria de orientação identificada entre classes: maior proporção de fatias verticais/rotacionadas em <b>Demented</b>.</i></p>
-  <br/>
-  <img src="05/01-gradcam-finetuning.png.png" alt="Grad-CAM NonDemented (0.01)" width="48%" />
-  <img src="05/02-gradcam-finetuning.png.png" alt="Grad-CAM NonDemented (0.00)" width="48%" />
-  <br/>
-  <img src="05/03-gradcam-finetuning.png.png" alt="Grad-CAM Demented (0.92)" width="48%" />
-  <img src="05/04-gradcam-finetuning.png.png" alt="Grad-CAM Demented (0.93)" width="48%" />
-  <p><i>Experimento 4 (<b>0.9096 AUC</b>): ativações centralizadas em <b>Demented</b> (0.92 e 0.93) e resíduo de borda em <b>NonDemented</b> (0.00 e 0.01).</i></p>
-</div>
+O Grad-CAM é usado como ferramenta **exploratória e qualitativa** para visualizar regiões associadas à previsão. Ele não demonstra causalidade nem prova que o modelo analisa exclusivamente o cérebro.
 
-<p align="center">─────────────────────── · ───────────────────────</p>
+A auditoria numérica atual compara os pixels de maior intensidade do mapa com pixels da imagem acima de um limiar de brilho. É apenas uma **heurística de intensidade**: sem máscaras anatômicas, não se deve descrever essa medida como “ativação dentro do cérebro”.
 
-### ✦ Como Executar
+Em uma execução anterior foram registrados AUC de idade direta `0,4989` e AUC do preditor binário de sexo (`M=1`, `F=0`) `0,5478`. São resultados exploratórios do teste daquela execução; devem ser reproduzidos após executar novamente o pipeline. A comparação entre a AUC de validação do modelo e uma AUC demográfica calculada no teste não basta, por si só, para concluir que o modelo aprendeu sinal visual além dos confundidores.
+
+### ✦ Artefatos gerados
+
+Ao executar novamente o notebook:
+
+- O melhor `state_dict` será salvo em `modelo_60mais.pth`.
+- As métricas por imagem, por paciente e as auditorias demográficas serão salvas em `mobilenetv2_patient_test_metrics.json`.
+- Os outputs antigos das células alteradas foram limpos; os novos arquivos e resultados só aparecerão após executar as células novamente.
+
+O arquivo `modelo_60mais.pth` que já existia antes dessa revisão é anterior ao código atualizado e não deve ser tratado como o novo checkpoint.
+
+### ✦ Como executar
 
 1. **Clone o repositório:**
-   ```bash
-   git clone https://github.com/Madoard/oasis-alzheimer-mri-classifier.git
-   ```
+
+```bash
+git clone https://github.com/Madoard/oasis-alzheimer-mri-classifier.git
+```
+
 2. **Instale as dependências:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. **Execute o notebook:**
-   Abra o arquivo `alzheimer_mri_mobilenetv2.ipynb` no **Google Colab** (recomendado com GPU/CUDA) ou Jupyter Notebook para reproduzir o treinamento e os mapas Grad-CAM.
 
-### ✦ Limitações e Próximos Passos
+```bash
+pip install -r requirements.txt
+```
 
-- **Validação separada do teste:** Os checkpoints foram monitorados pelo AUC do conjunto de teste; no Experimento 4, o melhor resultado ocorreu na última época (8ª), mantendo o resultado final inalterado. Como evolução (v2), o ideal é fixar o número de épocas ou separar um conjunto de **validação** por paciente para seleção de hiperparâmetros.
-- **Grad-CAM quantitativo:** Medir numericamente a fração do mapa de ativação que cai fora da região cerebral em todo o conjunto de teste.
-- **Interface interativa:** Disponibilizar uma aplicação simples em **Streamlit** para upload de imagens e visualização do Grad-CAM em tempo real.
+3. **Configure os dados:** coloque `dataset_filtrado_60mais.csv` e as pastas de imagens no local esperado pelo notebook. A célula de configuração usa um caminho absoluto do Windows; ajuste `ARCHIVE_DIR` para a pasta correta no seu computador.
+
+4. **Execute o notebook:** abra `0-alzheimer_mri_mobilenetv2.ipynb` no Jupyter ou VS Code e execute as células em ordem. Para gerar o novo checkpoint e o JSON, é necessário executar novamente o treino e a auditoria.
+
+### ✦ Interface Streamlit
+
+O `streamlit_app.py` não faz inferência do modelo nesta versão: o upload exibe a imagem, mas não gera previsão nem Grad-CAM. A interface também não foi alterada nesta revisão. Portanto, não deve ser descrita como uma aplicação de classificação em tempo real.
+
+### ✦ Limitações
+
+- A base de teste contém 43 pacientes; resultados por subgrupo devem ser interpretados com cautela.
+- O recorte por intensidade não é uma máscara anatômica e pode manter regiões que não pertencem ao cérebro.
+- Grad-CAM é exploratório e não valida foco cerebral exclusivo.
+- Os resultados históricos usam experimentos e divisões anteriores e não são diretamente comparáveis ao pipeline 60+.
+- O projeto é exclusivamente educacional e não substitui avaliação clínica.
 
 <br/>
 
