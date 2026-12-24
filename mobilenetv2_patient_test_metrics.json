@@ -1,0 +1,58 @@
+{
+  "evaluation_split": "test",
+  "patient_probability_aggregation": "mean of slice probabilities",
+  "decision_threshold": 0.5,
+  "best_checkpoint": {
+    "file": "modelo_60mais.pth",
+    "validation_patient_auc": 0.8357142857142857,
+    "best_epoch": 1
+  },
+  "sample_counts": {
+    "images": 13167,
+    "patients": 43
+  },
+  "image_level_metrics": {
+    "accuracy": 0.7046403888509152,
+    "balanced_accuracy": 0.7182085072322182,
+    "precision": 0.8419903972064601,
+    "recall": 0.6736903376018626,
+    "f1": 0.74849641078704,
+    "auc": 0.8172059492685373,
+    "loss": 0.3343697923588232
+  },
+  "patient_level_metrics": {
+    "accuracy": 0.8372093023255814,
+    "balanced_accuracy": 0.841304347826087,
+    "precision": 0.782608695652174,
+    "recall": 0.9,
+    "f1": 0.8372093023255814,
+    "auc": 0.9543478260869565
+  },
+  "demographic_audit": {
+    "age_only_auc_direct": {
+      "auc": 0.4989130434782609,
+      "n_patients": 43
+    },
+    "sex_only_auc_male_vs_female": {
+      "auc": 0.5478260869565217,
+      "n_patients": 43
+    },
+    "model_auc_by_sex": {
+      "F": {
+        "auc": 0.9791666666666666,
+        "n_patients": 28
+      },
+      "M": {
+        "auc": 0.9285714285714286,
+        "n_patients": 15
+      }
+    },
+    "note": "Exploratory test-set analyses; subgroup AUC is null when only one class is present."
+  },
+  "gradcam_brightness_overlap_proxy": {
+    "sampled_nonzero_maps": 43,
+    "top_attention_fraction": 0.2,
+    "mean_overlap_with_pixels_above_gray_15": 0.6230732154939891,
+    "note": "Intensity heuristic only; not an anatomical brain mask and not evidence of brain-only attention."
+  }
+}
