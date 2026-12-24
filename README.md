@@ -102,6 +102,12 @@ pip install -r requirements.txt
 - Recorte por intensidade não é máscara anatômica.
 - O projeto não substitui avaliação ou diagnóstico médico.
 
+## Limitação observada no Grad-CAM
+
+Nos exemplos do modelo atual, parte da atenção cai no fundo, fora do cérebro. O modelo pode estar usando atalhos, e isso ainda precisa ser investigado.
+
+![Grad-CAM do modelo atual](gradcam_test_examples.png)
+
 <br/>
 
 <div align="center">
