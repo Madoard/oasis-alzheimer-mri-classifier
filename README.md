@@ -22,16 +22,86 @@
 
 <br/>
 
-### ✦ Resumo
+## ✦ Objetivo
 
-Pipeline experimental de visão computacional com **MobileNetV2** para classificar fatias de MRI em `NonDemented` e `Demented`. O foco metodológico inclui separação por paciente, avaliação por paciente e auditorias exploratórias de fatores demográficos e mapas Grad-CAM.
+Explorar a classificação binária de fatias de MRI do OASIS usando **MobileNetV2**, com atenção especial a vazamento de dados entre pacientes, confundidores demográficos e atalhos visuais.
 
-Na base atual, `target=1` reúne `MildDemented`, `ModerateDemented` e `VeryMildDemented`; `target=0` corresponde a `NonDemented`. A classificação é experimental e não representa uma avaliação clínica.
+Na base atual, `target=0` corresponde a `NonDemented`. `target=1` reúne `MildDemented`, `ModerateDemented` e `VeryMildDemented`. A tarefa classifica imagens/fatias; não é diagnóstico clínico.
 
-### ✦ Dados e divisão
+## ✦ Linha do tempo dos experimentos
 
-- **Base:** `dataset_filtrado_60mais.csv`, filtrada para pacientes com `Age >= 60` e `CDR` preenchido.
-- **Total:** 57.815 imagens — 19.745 `NonDemented` (`target=0`) e 38.070 `Demented` (`target=1`).
+### 1. Baseline inicial no Colab
+
+O fluxo começou no Colab com `dataset_colab.csv` e uma amostra de trabalho registrada como **4.000 imagens de treino e 1.000 de teste**, sendo 600 `NonDemented` e 400 `Demented`.
+
+Foi usado MobileNetV2 pré-treinado, inicialmente com a base congelada e a camada final ajustada, `BCEWithLogitsLoss`, Adam, *batch size* 32 e três épocas. Os resultados registrados para esse experimento foram:
+
+| Métrica | Valor registrado |
+| :--- | ---: |
+| Acurácia | 82,20% |
+| Recall (`Demented`) | 81,00% |
+| AUC | 0,8876 |
+
+Esses números são históricos e pertencem àquele conjunto e execução; não são comparáveis diretamente com a avaliação atual por paciente na base 60+.
+
+### 2. Primeira auditoria Grad-CAM
+
+A primeira tentativa de Grad-CAM teve um problema com o cálculo de gradientes na rede congelada. A visualização foi ajustada para permitir gradientes durante a inferência.
+
+Nos mapas daquele experimento, algumas imagens `Demented` pareciam destacar regiões centrais, enquanto mapas de imagens `NonDemented` mostravam ativações no fundo escuro. Isso levantou a hipótese de *shortcut learning*. São observações qualitativas de uma execução antiga, não prova de causalidade nem de foco exclusivo no cérebro.
+
+### 3. Recorte do fundo
+
+Foi testado um recorte por limiar de intensidade para reduzir o fundo preto. Os resultados registrados foram:
+
+| Métrica | Valor registrado |
+| :--- | ---: |
+| Acurácia | 79,60% |
+| Recall (`Demented`) | 70,25% |
+| AUC | 0,8835 |
+
+O recorte reduzia parte do fundo, mas as visualizações Grad-CAM ainda mostravam ativações próximas às bordas. O limiar de intensidade não segmenta anatomicamente o cérebro.
+
+### 4. Auditoria de orientação e aumento de dados
+
+Uma auditoria exploratória comparou a proporção largura/altura das imagens recortadas. As anotações registradas foram:
+
+| Classe | Proporção média (L/A) | Horizontais | Verticais |
+| :--- | ---: | ---: | ---: |
+| `NonDemented` | 1,41 | 173 | 27 |
+| `Demented` | 1,23 | 133 | 47 |
+
+Há uma inconsistência no registro original: o texto descreve 200 imagens por classe, mas as contagens exibidas somam 180 para `Demented`. Portanto, esses números devem ser tratados como uma auditoria exploratória, não como uma medição confirmada.
+
+Em seguida foram testados padding quadrado e aumentos de dados, incluindo rotações e flips. O resultado registrado para esse experimento foi AUC `0,8347`. As imagens Grad-CAM pareceram menos concentradas no fundo em alguns exemplos, mas isso não demonstra que o modelo aprendeu apenas características do tecido cerebral.
+
+### 5. Confundidores demográficos e migração para execução local
+
+A revisão dos metadados encontrou pacientes sem CDR preenchido que eram muito mais jovens. Os registros históricos indicavam idade mediana de 23 anos para `CDR = NaN`, em comparação com medianas maiores para os grupos com CDR preenchido. Uma auditoria anterior também registrou AUC de idade de aproximadamente `0,83` na base sem o filtro atual.
+
+Isso mostrou que parte do desempenho poderia refletir idade, e não somente sinais das imagens. A base foi então filtrada para `Age >= 60` e `CDR` preenchido.
+
+Na migração do Colab para execução local também foi necessário adaptar o uso dos caminhos: a base atual tem a coluna `path`, enquanto o notebook anterior esperava `colab_path`. O notebook local deriva o caminho da imagem a partir de `path`.
+
+### 6. Pipeline 60+ anterior — execução em CPU
+
+Uma execução anterior do pipeline filtrado 60+ foi registrada com melhor época 1/5. Os resultados anotados foram:
+
+| Métrica | Valor histórico |
+| :--- | ---: |
+| Acurácia por paciente | 46,51% |
+| Recall por paciente | 100,00% |
+| F1 por paciente | 63,49% |
+| AUC por paciente | 0,8326 |
+| AUC por imagem | 0,6601 |
+
+Essa versão também tinha resultados demográficos e configuração diferentes. Ela é mantida aqui como parte do histórico, mas não representa a versão revisada atual.
+
+**Nota sobre máscaras:** registros anteriores mencionaram uma “máscara cerebral” por limiar de intensidade. Não havia máscaras anatômicas disponíveis. Um limiar de brilho ou um recorte aproximado não é uma máscara cerebral e não comprova que o modelo esteja olhando somente para o cérebro.
+
+### 7. Pipeline 60+ revisado — execução atual
+
+A base `dataset_filtrado_60mais.csv` contém 57.815 imagens:
 
 | Split | Imagens | `NonDemented` (0) | `Demented` (1) |
 | :--- | ---: | ---: | ---: |
@@ -39,38 +109,23 @@ Na base atual, `target=1` reúne `MildDemented`, `ModerateDemented` e `VeryMildD
 | Validação | 6.112 | 2.800 | 3.312 |
 | Teste | 13.167 | 4.577 | 8.590 |
 
-- **Separação por paciente:** treino, validação e teste são separados por `patient_id`; na divisão verificada, há 131 pacientes de treino, 24 de validação e 43 de teste, sem sobreposição.
-- **Validação:** criada a partir do split de treino usando `GroupShuffleSplit(test_size=0.15)`. A divisão é agrupada por paciente, mas não estratificada por `target`.
-- No teste por imagem, prever sempre `Demented` corresponderia a uma acurácia de aproximadamente **65,24%**. Esse baseline por imagem não deve ser confundido com o baseline por paciente.
+A separação é agrupada por `patient_id`: 131 pacientes de treino, 24 de validação e 43 de teste, sem sobreposição. A validação é criada com `GroupShuffleSplit(test_size=0.15)` e não é estratificada por `target`.
 
-### ✦ Pipeline atual do notebook
+O notebook usa MobileNetV2 pré-treinado, ajusta os dois últimos blocos e o classificador, aplica `BCEWithLogitsLoss` com ponderação de classe e usa Adam. O treino tem até 8 épocas e *early stopping* com paciência 3. O melhor checkpoint é escolhido exclusivamente pela **AUC de validação agregada por paciente**.
 
-- **Modelo:** MobileNetV2 com pesos pré-treinados; os dois últimos blocos convolucionais e o classificador são ajustados.
-- **Treinamento:** `BCEWithLogitsLoss` com ponderação de classe, Adam, até 8 épocas e *early stopping* com paciência 3.
-- **Seleção do checkpoint:** AUC de validação agregada por paciente. As probabilidades das fatias de cada paciente são combinadas pela média.
-- **Pré-processamento:** recorte aproximado do fundo usando limiar de intensidade `15` e *padding* quadrado. Isso **não é segmentação nem máscara cerebral**.
-- **Aumento de dados:** rotação de até `10°` e pequenas translações e alterações de escala. O pipeline atual não usa flips.
-- **Avaliação:** as métricas por paciente usam a média das probabilidades das fatias e limiar `0.5`. O conjunto de teste é avaliado após a seleção do checkpoint pela validação.
+#### Resultado da validação
 
-### ✦ Histórico dos experimentos
+- **Melhor checkpoint:** época 1/8.
+- **AUC de validação por paciente:** `0,8357`.
+- **Early stopping:** encerrou o treino na época 4.
+- **Acurácia por paciente na validação:** `75,00%`.
+- **Recall por paciente na validação:** `50,00%`.
 
-Os valores abaixo são registros de experimentos anteriores. Eles não foram revalidados com a base 60+ atual e **não devem ser comparados diretamente com os resultados atuais**.
+#### Resultado do teste
 
-| Experimento histórico | Configuração registrada | Acurácia | Recall (`Demented`) | AUC | Observação |
-| :--- | :--- | :---: | :---: | :---: | :--- |
-| **01. Baseline** | Sem tratamento de bordas | 82,20% | 81,00% | 0,8876 | Grad-CAM foi usado para inspeção qualitativa. |
-| **02. Crop** | Recorte automático | 79,60% | 70,25% | 0,8835 | Experimento anterior à base filtrada 60+. |
-| **03. Padding + rotação** | Recorte, padding e aumento de dados | 74,70% | 63,50% | 0,8347 | Experimento anterior à base filtrada 60+. |
-| **04. Fine-tuning histórico** | Data augmentation e fine-tuning | 82,50% | 83,50% | 0,9096 | Resultado histórico; divisão e conjunto não devem ser confundidos com a avaliação atual. |
-| **04 (v2). Pipeline 60+ revisado** | MobileNetV2; avaliação por paciente (43 pacientes, média das probabilidades das fatias, limiar 0,5) | **83,72%** | **90,00%** | **0,9543** *(teste por paciente)* | Melhor checkpoint: época 1/8; AUC de validação por paciente: 0,8357. Métricas por imagem: acurácia 70,46%, recall 67,37% e AUC 0,8172. |
+As probabilidades das fatias de cada paciente foram agregadas pela média; o limiar de decisão foi `0.5`.
 
-Na execução local anterior à revisão do código, foi registrada AUC de validação **0,7714 por imagem**, na época 3. Essa métrica é de outra versão e não corresponde à seleção atual por AUC de validação por paciente.
-
-### ✦ Resultado detalhado do pipeline 60+ revisado
-
-**Teste por paciente** — 43 pacientes; probabilidades das fatias agregadas pela média; limiar `0.5`:
-
-| Métrica | Valor |
+| Métrica por paciente | Valor |
 | :--- | ---: |
 | Acurácia | 83,72% |
 | Acurácia balanceada | 84,13% |
@@ -79,9 +134,7 @@ Na execução local anterior à revisão do código, foi registrada AUC de valid
 | F1-score | 83,72% |
 | AUC | 0,9543 |
 
-**Teste por imagem** — 13.167 imagens:
-
-| Métrica | Valor |
+| Métrica por imagem | Valor |
 | :--- | ---: |
 | Acurácia | 70,46% |
 | Acurácia balanceada | 71,82% |
@@ -91,33 +144,50 @@ Na execução local anterior à revisão do código, foi registrada AUC de valid
 | AUC | 0,8172 |
 | Loss | 0,3344 |
 
-O melhor checkpoint foi selecionado na **época 1**, com AUC de validação por paciente `0,8357`. O *early stopping* encerrou o treino na época 4.
+O teste por imagem tem 8.590 imagens `Demented` de 13.167; prever sempre `Demented` corresponderia a aproximadamente 65,24% de acurácia por imagem. A acurácia deve, portanto, ser interpretada junto com AUC, recall e métricas por paciente.
 
-### ✦ Auditoria demográfica e Grad-CAM
+### 8. Auditorias do teste atual
 
-No conjunto de teste, com 43 pacientes:
+No teste com 43 pacientes:
 
 - **AUC somente da idade**, usando a direção direta: `0,4989`.
 - **AUC do preditor binário de sexo** (`M=1`, `F=0`): `0,5478`.
-- **AUC do modelo por sexo:** F `0,9792` (28 pacientes) e M `0,9286` (15 pacientes).
+- **AUC do modelo no subgrupo F:** `0,9792` (28 pacientes).
+- **AUC do modelo no subgrupo M:** `0,9286` (15 pacientes).
 
-Os resultados por subgrupo são exploratórios e devem ser interpretados com cautela, especialmente pelo número reduzido de pacientes.
+Os subgrupos são pequenos; esses resultados são exploratórios e não demonstram generalização para outros pacientes ou conjuntos.
 
-A auditoria Grad-CAM encontrou sobreposição média de **62,31%** entre os pixels do top-20% do mapa e pixels da imagem acima do limiar de intensidade `15`. Essa é uma **heurística de brilho**, não uma máscara anatômica, e não demonstra que o modelo esteja olhando exclusivamente para o cérebro.
+A auditoria Grad-CAM mediu `62,31%` de sobreposição média entre os pixels do top-20% do mapa e pixels da imagem acima do limiar de intensidade 15. Essa é uma heurística de brilho, **não uma medida de ativação dentro do cérebro**: não existem máscaras anatômicas no projeto.
 
-O Grad-CAM é uma ferramenta exploratória e qualitativa: não demonstra causalidade nem valida o uso clínico do modelo.
+## ✦ Histórico resumido
 
-### ✦ Artefatos gerados
+Os valores antigos abaixo são registros de experimentos anteriores e não devem ser comparados diretamente com a avaliação atual:
+
+| Experimento | Configuração registrada | Acurácia | Recall (`Demented`) | AUC |
+| :--- | :--- | :---: | :---: | :---: |
+| **01. Baseline** | Sem tratamento de bordas | 82,20% | 81,00% | 0,8876 |
+| **02. Crop** | Recorte automático | 79,60% | 70,25% | 0,8835 |
+| **03. Padding + rotação** | Recorte, padding e aumento de dados | 74,70% | 63,50% | 0,8347 |
+| **04. Fine-tuning histórico** | Data augmentation e fine-tuning | 82,50% | 83,50% | 0,9096 |
+| **04 (v2). Pipeline 60+ revisado** | Teste por paciente | **83,72%** | **90,00%** | **0,9543** |
+
+Os resultados atuais por imagem e por paciente são apresentados separadamente acima porque medem unidades diferentes.
+
+## ✦ Grad-CAM e interpretação
+
+O Grad-CAM é usado como ferramenta exploratória para visualizar regiões associadas à previsão. Ele não demonstra causalidade e não valida foco cerebral exclusivo. O recorte do notebook atual usa limiar de intensidade `15` e *padding* quadrado; não aplica máscara anatômica.
+
+Imagens Grad-CAM de experimentos anteriores podem ser mantidas como evidência histórica, desde que suas legendas não afirmem que o modelo “olha dentro do cérebro”. A avaliação numérica atual é apenas a sobreposição do mapa com pixels não escuros.
+
+## ✦ Artefatos gerados
 
 Na execução atual:
 
-- O checkpoint foi salvo em `modelo_60mais.pth`.
+- O melhor checkpoint foi salvo em `modelo_60mais.pth`.
 - As métricas por imagem, por paciente e as auditorias foram salvas em `mobilenetv2_patient_test_metrics.json`.
-- A imagem Grad-CAM é salva como `gradcam_test_examples.png` no diretório de trabalho do notebook.
+- A figura Grad-CAM é salva como `gradcam_test_examples.png` no diretório de trabalho do notebook.
 
-Executar o notebook novamente inicia outro treino e atualiza os artefatos.
-
-### ✦ Como executar
+## ✦ Como executar
 
 1. **Clone o repositório:**
 
@@ -133,15 +203,19 @@ pip install -r requirements.txt
 
 3. **Configure os dados:** coloque `dataset_filtrado_60mais.csv` e as pastas de imagens no local esperado pelo notebook. A célula de configuração usa um caminho absoluto do Windows; ajuste `ARCHIVE_DIR` para a pasta correta no seu computador.
 
-4. **Execute o notebook:** abra `0-alzheimer_mri_mobilenetv2.ipynb` no Jupyter ou VS Code e execute as células em ordem.
+4. **Execute o notebook:** abra `0-alzheimer_mri_mobilenetv2.ipynb` no Jupyter ou VS Code e execute as células em ordem. Executar novamente inicia um novo treino e atualiza os artefatos.
 
+## ✦ Interface Streamlit
 
-### ✦ Limitações
+O `streamlit_app.py` não faz inferência do modelo nesta versão: o upload exibe a imagem, mas não gera previsão nem Grad-CAM. A interface não foi alterada nesta revisão e não deve ser descrita como uma aplicação de classificação em tempo real.
 
-- A base de teste contém 43 pacientes; resultados por subgrupo devem ser interpretados com cautela.
+## ✦ Limitações
+
+- A avaliação atual usa uma única divisão de teste com 43 pacientes.
+- Os resultados de AUC por sexo vêm de grupos pequenos e precisam de validação adicional.
 - O recorte por intensidade não é uma máscara anatômica e pode manter regiões que não pertencem ao cérebro.
 - Grad-CAM é exploratório e não valida foco cerebral exclusivo.
-- Resultados históricos usam experimentos e divisões anteriores e não são diretamente comparáveis ao pipeline 60+.
+- Resultados históricos usam experimentos e divisões anteriores e não são diretamente comparáveis ao pipeline 60+ atual.
 - O desempenho em uma única divisão não demonstra generalização para outros conjuntos de dados.
 - O projeto é exclusivamente educacional e não substitui avaliação clínica.
 
