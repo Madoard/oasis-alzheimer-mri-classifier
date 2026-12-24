@@ -65,7 +65,7 @@ Os valores abaixo são os que estavam registrados para experimentos anteriores. 
 | **02. Crop** | Recorte automático | 79,60% | 70,25% | 0,8835 | Experimento anterior à base filtrada 60+. |
 | **03. Padding + rotação** | Recorte, padding e aumento de dados | 74,70% | 63,50% | 0,8347 | Experimento anterior à base filtrada 60+. |
 | **04. Fine-tuning** | Data augmentation e fine-tuning | 82,50% | 83,50% | 0,9096 | Resultado histórico; divisão e conjunto não devem ser confundidos com a avaliação atual. |
-| **04 (v2). Pipeline 60+ revisado** | MobileNetV2; 38.536 imagens de treino, 6.112 de validação e 13.167 de teste | **75,00%** *(validação por paciente)* | **50,00%** *(validação por paciente)* | **0,8357** *(validação por paciente)* | Melhor checkpoint na época 1/8; *early stopping* na época 4. Métricas do teste ainda pendentes. |
+| **04 (v2). Pipeline 60+ revisado** | MobileNetV2; 38.536 imagens de treino, 6.112 de validação e 13.167 de teste; avaliação por paciente (43 pacientes, média das probabilidades das fatias, limiar 0,5) | **83,72%** | **90,00%** | **0,9543** *(teste por paciente)* | Melhor checkpoint: época 1/8; AUC de validação por paciente: 0,8357. Por imagem: acurácia 70,46%, recall 67,37%, AUC 0,8172. |
 
 Na execução local anterior à revisão mais recente, foi registrada AUC de validação **0,7714 por imagem**, na época 3. Essa métrica não é AUC por paciente e não representa um resultado da versão atual, que passou a selecionar o checkpoint pela validação agregada por paciente.
 
