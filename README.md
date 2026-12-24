@@ -64,12 +64,12 @@ O projeto inclui auditorias exploratórias de idade, sexo e Grad-CAM. No teste a
 O Grad-CAM ajuda a visualizar regiões associadas às previsões, mas não demonstra causalidade nem confirma que o modelo analisa exclusivamente o cérebro. Não há máscaras anatômicas disponíveis; o recorte por intensidade usado no pré-processamento não é uma segmentação cerebral.
 
 <div align="center">
-  <img src="03/01-vies-orientacao.png.png" alt="Auditoria exploratória de orientação das imagens" width="85%" />
-  <p><i>Exemplo da auditoria exploratória de orientação entre classes.</i></p>
+  <img src="01/01-gradcam-baseline.png.png" alt="Grad-CAM baseline — exemplo 1" width="48%" />
+  <img src="01/02-gradcam-baseline.png.png" alt="Grad-CAM baseline — exemplo 2" width="48%" />
   <br/>
-  <img src="05/01-gradcam-finetuning.png.png" alt="Exemplo histórico de Grad-CAM" width="48%" />
-  <img src="05/03-gradcam-finetuning.png.png" alt="Exemplo histórico de Grad-CAM" width="48%" />
-  <p><i>Exemplos qualitativos de Grad-CAM; não comprovam foco exclusivo no tecido cerebral.</i></p>
+  <img src="01/03-gradcam-baseline.png.png" alt="Grad-CAM baseline — exemplo 3" width="48%" />
+  <img src="01/04-gradcam-baseline.png.png" alt="Grad-CAM baseline — exemplo 4" width="48%" />
+  <p><i>Exemplos qualitativos do Grad-CAM no experimento baseline; não comprovam foco exclusivo no cérebro.</i></p>
 </div>
 
 ## ✦ Como executar
