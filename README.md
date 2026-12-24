@@ -100,7 +100,6 @@ pip install -r requirements.txt
 - Projeto experimental, sem validação clínica ou externa.
 - O teste atual contém 43 pacientes; resultados por subgrupo têm amostras pequenas.
 - Recorte por intensidade não é máscara anatômica.
-- Grad-CAM é exploratório e não comprova o raciocínio do modelo.
 - O projeto não substitui avaliação ou diagnóstico médico.
 
 <br/>
