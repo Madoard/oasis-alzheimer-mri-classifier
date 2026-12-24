@@ -91,7 +91,14 @@ git clone https://github.com/Madoard/oasis-alzheimer-mri-classifier.git
 pip install -r requirements.txt
 ```
 
-3. **Configure os dados:** coloque `dataset_filtrado_60mais.csv` e as pastas de imagens no local esperado pelo notebook. Ajuste `ARCHIVE_DIR` para apontar à pasta correta no seu computador.
+3. **Prepare os dados:** baixe as imagens do OASIS, coloque as pastas na raiz do projeto e execute:
+
+```bash
+python mapear_imagens.py
+python preparar_dataset_60mais.py
+```
+
+No notebook, ajuste `ARCHIVE_DIR` para a pasta onde está o `dataset_filtrado_60mais.csv`.
 
 4. **Execute o notebook:** abra `0-alzheimer_mri_mobilenetv2.ipynb` no Jupyter ou VS Code e execute as células em ordem. O treino salva `modelo_60mais.pth`; a auditoria salva `mobilenetv2_patient_test_metrics.json`.
 
