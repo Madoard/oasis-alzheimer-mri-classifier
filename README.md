@@ -30,12 +30,19 @@ Na base atual, `target=1` reúne as categorias `MildDemented`, `ModerateDemented
 
 ### ✦ Dados e divisão
 
-- **Base usada pelo pipeline atual:** `dataset_filtrado_60mais.csv`.
-- **Filtro aplicado na preparação da base:** idade `Age >= 60` e `CDR` preenchido.
-- **Tamanho verificado:** 57.815 imagens — 19.745 da classe `NonDemented` e 38.070 da classe `Demented`.
-- **Imagens por split original:** 44.648 no treino e 13.167 no teste.
-- **Separação por paciente:** 155 pacientes no split de treino original e 43 no teste, sem pacientes compartilhados.
-- **Validação:** o conjunto de treino é dividido novamente por `patient_id` usando `GroupShuffleSplit` com `test_size=0.15`. Na divisão verificada, ficaram 131 pacientes para treino, 24 para validação e 43 para teste. A divisão de validação não é estratificada por `target`.
+- **Base:** `dataset_filtrado_60mais.csv`, filtrada para pacientes com `Age >= 60` e `CDR` preenchido.
+- **Total:** 57.815 imagens — 19.745 `NonDemented` (`target=0`) e 38.070 `Demented` (`target=1`).
+- **Divisão por imagem:**
+
+| Split | Imagens | `NonDemented` (0) | `Demented` (1) |
+| :--- | ---: | ---: | ---: |
+| Treino | 38.536 | 12.368 | 26.168 |
+| Validação | 6.112 | 2.800 | 3.312 |
+| Teste | 13.167 | 4.577 | 8.590 |
+
+- **Separação por paciente:** treino, validação e teste são separados por `patient_id`; na divisão verificada, há 131 pacientes de treino, 24 de validação e 43 de teste, sem sobreposição.
+- **Validação:** criada a partir do split de treino usando `GroupShuffleSplit(test_size=0.15)`. A divisão é agrupada por paciente, mas não estratificada por `target`.
+- `target=1` reúne `MildDemented`, `ModerateDemented` e `VeryMildDemented`; `target=0` corresponde a `NonDemented`.
 
 O baseline trivial de **60%** citado em experimentos antigos referia-se a outro conjunto de teste, com 1.000 imagens e outra distribuição de classes. Ele não deve ser aplicado automaticamente à base 60+ atual.
 
