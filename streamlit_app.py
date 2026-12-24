@@ -12,7 +12,7 @@ st.set_page_config(
 
 # 2. Barra lateral fixa
 with st.sidebar:
-    st.title("🧠 OASIS MRI Auditor")
+    st.title("OASIS MRI Auditor")
     st.markdown("Controles de inferência e interpretabilidade.")
     
     threshold = st.slider(
@@ -29,7 +29,7 @@ with st.sidebar:
     
     st.divider()
     st.caption(
-        "⚠️ **Aviso:** Uso estritamente educacional e de portfólio. "
+        " **Aviso:** Uso estritamente educacional e de portfólio. "
         "Não substitui diagnóstico clínico."
     )
 
@@ -42,10 +42,10 @@ st.markdown(
 
 # 4. Abas principais
 tab1, tab2, tab3, tab4 = st.tabs([
-    "🔬 Testar Ressonância",
-    "📈 Evolução do Projeto",
-    "⚖️ Auditoria de Vieses",
-    "📋 Metodologia & Limitações"
+    "Testar Ressonância",
+    "Evolução do Projeto",
+    "Auditoria de Vieses",
+    "Metodologia & Limitações"
 ])
 
 # --- ABA 1: INFERÊNCIA ---
@@ -56,7 +56,7 @@ with tab1:
     
     if not modelo_existe:
         st.info(
-            "🚧 **Treinamento em andamento:** o arquivo `modelo_60mais.pth` ainda "
+            " **Treinamento em andamento:** o arquivo `modelo_60mais.pth` ainda "
             "não foi adicionado a este repositório. Assim que o treino finalizar "
             "e o arquivo for enviado, a inferência com Grad-CAM será ativada aqui."
         )
