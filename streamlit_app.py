@@ -1,15 +1,17 @@
-import streamlit as st
+from pathlib import Path
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+import streamlit as st
 
 st.set_page_config(
     page_title="OASIS Alzheimer MRI Classifier",
-    layout="wide",
+    layout="centered",
 )
 
 st.title("OASIS Alzheimer MRI Classifier")
-st.caption(
+st.write(
     "Classificador experimental de fatias de ressonância magnética com MobileNetV2 e PyTorch, "
     "separação por paciente e auditorias exploratórias com Grad-CAM."
 )
@@ -19,18 +21,21 @@ st.warning(
     "e não deve ser usado para triagem ou diagnóstico médico."
 )
 
-# Paleta limpa que combina bem com o tema escuro
+# Paleta limpa para o tema escuro
 COR_ACC = "#7EA6E0"
 COR_RECALL = "#F4A261"
 COR_AUC = "#E07A9A"
 COR_NON_DEM = "#8ECAE6"
 COR_DEM = "#E07A9A"
+PLOTLY_CONFIG = {"displayModeBar": False}
+
+GRADCAM_PATH = Path("gradcam_test_examples.png")
 
 tab_resumo, tab_timeline, tab_metricas, tab_limitacoes = st.tabs(
     [
         "Resumo e Histórico",
-        "Linha do Tempo dos Experimentos",
-        "Pipeline 60+ Atual e Auditorias",
+        "Linha do Tempo",
+        "Pipeline 60+ e Auditorias",
         "Limitações",
     ]
 )
@@ -43,15 +48,16 @@ with tab_resumo:
         "e atalhos visuais."
     )
     st.write(
-        "Na base atual, `target=0` corresponde a `NonDemented`. "
-        "`target=1` reúne `MildDemented`, `ModerateDemented` e `VeryMildDemented`. "
+        "Na base atual, `target=0` corresponde a `NonDemented` e `target=1` reúne "
+        "`MildDemented`, `ModerateDemented` e `VeryMildDemented`. "
         "A tarefa classifica imagens/fatias; não é diagnóstico clínico."
     )
 
-    st.subheader("Evolução das métricas nos experimentos")
-    st.caption(
-        "Os experimentos antigos (01 a 04) pertencem a divisões anteriores por imagem. "
-        "O 04 (v2) é avaliado por paciente na base filtrada Age >= 60 — não devem ser comparados diretamente."
+    st.subheader("Evolução das métricas nos experimentos anteriores")
+    st.write(
+        "Os experimentos 01 a 04 abaixo foram **avaliados por imagem, em divisões anteriores**. "
+        "O resultado atual do pipeline 60+ revisado (avaliado por paciente) está na aba "
+        "**Pipeline 60+ e Auditorias** para não misturar unidades diferentes no mesmo gráfico."
     )
 
     df_hist_num = pd.DataFrame(
@@ -61,11 +67,10 @@ with tab_resumo:
                 "02. Crop",
                 "03. Padding + rotação",
                 "04. Fine-tuning histórico",
-                "04 (v2). Pipeline 60+ revisado*",
             ],
-            "Acurácia (%)": [82.20, 79.60, 74.70, 82.50, 83.72],
-            "Recall Demented (%)": [81.00, 70.25, 63.50, 83.50, 90.00],
-            "AUC (%)": [88.76, 88.35, 83.47, 90.96, 95.43],
+            "Acurácia (%)": [82.20, 79.60, 74.70, 82.50],
+            "Recall Demented (%)": [81.00, 70.25, 63.50, 83.50],
+            "AUC (%)": [88.76, 88.35, 83.47, 90.96],
         }
     )
 
@@ -93,35 +98,11 @@ with tab_resumo:
     fig_hist.update_layout(
         yaxis_range=[0, 108],
         legend_title_text="",
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-        margin=dict(l=20, r=20, t=40, b=20),
-        height=420,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="center", x=0.5),
+        margin=dict(l=10, r=10, t=50, b=10),
+        height=390,
     )
-    st.plotly_chart(fig_hist, use_container_width=True)
-
-    with st.expander("Ver tabela completa do histórico"):
-        df_hist = pd.DataFrame(
-            {
-                "Experimento": [
-                    "01. Baseline",
-                    "02. Crop",
-                    "03. Padding + rotação",
-                    "04. Fine-tuning histórico",
-                    "04 (v2). Pipeline 60+ revisado*",
-                ],
-                "Configuração registrada": [
-                    "Sem tratamento de bordas",
-                    "Recorte automático",
-                    "Recorte, padding e aumento de dados",
-                    "Data augmentation e fine-tuning",
-                    "Teste por paciente",
-                ],
-                "Acurácia": ["82,20%", "79,60%", "74,70%", "82,50%", "83,72%"],
-                "Recall (Demented)": ["81,00%", "70,25%", "63,50%", "83,50%", "90,00%"],
-                "AUC": ["0,8876", "0,8835", "0,8347", "0,9096", "0,9543"],
-            }
-        )
-        st.dataframe(df_hist, use_container_width=True, hide_index=True)
+    st.plotly_chart(fig_hist, use_container_width=True, config=PLOTLY_CONFIG)
 
     st.subheader("Artefatos gerados")
     st.markdown(
@@ -139,160 +120,161 @@ with tab_timeline:
         "600 `NonDemented` e 400 `Demented`). MobileNetV2 pré-treinado com base congelada, "
         "`BCEWithLogitsLoss`, Adam, batch size 32 e 3 épocas."
     )
-    st.table(
-        pd.DataFrame(
-            {"Métrica": ["Acurácia", "Recall (Demented)", "AUC"], "Valor": ["82,20%", "81,00%", "0,8876"]}
-        )
-    )
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Acurácia", "82,20%")
+    c2.metric("Recall (Demented)", "81,00%")
+    c3.metric("AUC", "0,8876")
+    st.info("Conclusão: o modelo aprendeu rápido, mas ainda sem qualquer verificação de onde estava olhando na imagem.")
+
+    st.divider()
 
     st.subheader("2. Primeira auditoria Grad-CAM")
     st.write(
         "A primeira tentativa teve problema no cálculo de gradientes na rede congelada e foi ajustada "
-        "para permitir gradientes durante a inferência. Algumas imagens `Demented` destacavam regiões "
-        "centrais, enquanto `NonDemented` mostravam ativações no fundo escuro, levantando a hipótese "
-        "de shortcut learning."
+        "para permitir gradientes durante a inferência."
     )
+    st.info(
+        "Conclusão: algumas imagens `Demented` destacavam regiões centrais, enquanto `NonDemented` "
+        "mostravam ativações no fundo escuro, levantando a hipótese de shortcut learning."
+    )
+
+    st.divider()
 
     st.subheader("3. Recorte do fundo")
     st.write(
         "Testado recorte por limiar de intensidade para reduzir o fundo preto. "
-        "O limiar de intensidade não segmenta anatomicamente o cérebro."
+        "Esse limiar não segmenta anatomicamente o cérebro."
     )
-    st.table(
-        pd.DataFrame(
-            {"Métrica": ["Acurácia", "Recall (Demented)", "AUC"], "Valor": ["79,60%", "70,25%", "0,8835"]}
-        )
-    )
-
-    st.subheader("4. Auditoria de orientação e aumento de dados")
-    st.write(
-        "Comparação exploratória da proporção largura/altura das imagens recortadas "
-        "(com inconsistência no registro original: o texto cita 200 imagens por classe, "
-        "mas as contagens de `Demented` somam 180)."
-    )
-    st.table(
-        pd.DataFrame(
-            {
-                "Classe": ["NonDemented", "Demented"],
-                "Proporção média (L/A)": ["1,41", "1,23"],
-                "Horizontais": [173, 133],
-                "Verticais": [27, 47],
-            }
-        )
-    )
-    st.write("Com padding quadrado, rotações e flips, a AUC registrada foi `0,8347`.")
-
-    st.subheader("5. Confundidores demográficos e migração para execução local")
-    st.write(
-        "Pacientes sem `CDR` preenchido eram muito mais jovens (idade mediana de 23 anos para `CDR = NaN`). "
-        "Uma auditoria anterior registrou AUC de idade de ~`0,83` na base sem filtro. "
-        "A base foi então filtrada para `Age >= 60` e `CDR` preenchido, e os caminhos foram adaptados "
-        "de `colab_path` para `path`."
-    )
-
-    st.subheader("6. Pipeline 60+ anterior (CPU)")
-    st.write(
-        "Execução histórica registrada com melhor época 1/5 (não representa a versão revisada atual)."
-    )
-    st.table(
-        pd.DataFrame(
-            {
-                "Métrica": [
-                    "Acurácia por paciente",
-                    "Recall por paciente",
-                    "F1 por paciente",
-                    "AUC por paciente",
-                    "AUC por imagem",
-                ],
-                "Valor histórico": ["46,51%", "100,00%", "63,49%", "0,8326", "0,6601"],
-            }
-        )
-    )
-
-with tab_metricas:
-    st.subheader("Desempenho no teste atual (Pipeline 60+ revisado)")
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("AUC (por paciente)", "0,9543")
-    m2.metric("Recall Demented (paciente)", "90,00%")
-    m3.metric("Acurácia (por paciente)", "83,72%")
-    m4.metric("AUC (por imagem)", "0,8172")
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Acurácia", "79,60%")
+    c2.metric("Recall (Demented)", "70,25%")
+    c3.metric("AUC", "0,8835")
+    st.info("Conclusão: cortar parte do fundo derrubou o recall, mas não impediu o Grad-CAM de continuar ativando perto das bordas.")
 
     st.divider()
 
-    col_g1, col_g2 = st.columns(2)
+    st.subheader("4. Auditoria de orientação e aumento de dados")
+    st.write(
+        "Após o recorte, foi comparada a proporção largura/altura das imagens e testados "
+        "padding quadrado, rotações e flips."
+    )
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Proporção L/A (NonDemented)", "1,41")
+    c2.metric("Proporção L/A (Demented)", "1,23")
+    c3.metric("AUC após padding + rotação", "0,8347")
+    st.info(
+        "Conclusão: o padding e os aumentos reduziram a diferença de formato entre classes e "
+        "a concentração no fundo em alguns exemplos, mas também baixaram a AUC."
+    )
 
-    with col_g1:
-        st.subheader("Distribuição dos dados por classe")
-        df_splits_plot = pd.DataFrame(
-            {
-                "Split": ["Treino (131 pac.)", "Validação (24 pac.)", "Teste (43 pac.)"] * 2,
-                "Classe": ["NonDemented (0)"] * 3 + ["Demented (1)"] * 3,
-                "Imagens": [12368, 2800, 4577, 26168, 3312, 8590],
-            }
-        )
-        fig_splits = px.bar(
-            df_splits_plot,
-            x="Split",
-            y="Imagens",
-            color="Classe",
-            barmode="stack",
-            text="Imagens",
-            color_discrete_map={
-                "NonDemented (0)": COR_NON_DEM,
-                "Demented (1)": COR_DEM,
-            },
-            template="plotly_dark",
-        )
-        fig_splits.update_traces(texttemplate="%{text:,}", textposition="inside")
-        fig_splits.update_layout(
-            legend_title_text="",
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-            margin=dict(l=10, r=10, t=40, b=10),
-            height=380,
-        )
-        st.plotly_chart(fig_splits, use_container_width=True)
+    st.divider()
 
-    with col_g2:
-        st.subheader("Por paciente vs. por imagem (teste)")
-        df_comp = pd.DataFrame(
-            {
-                "Métrica": [
-                    "Acurácia",
-                    "Acurácia bal.",
-                    "Precisão",
-                    "Recall",
-                    "F1-score",
-                    "AUC",
-                ] * 2,
-                "Unidade": ["Por paciente (43)"] * 6 + ["Por imagem (13.167)"] * 6,
-                "Valor (%)": [
-                    83.72, 84.13, 78.26, 90.00, 83.72, 95.43,
-                    70.46, 71.82, 84.20, 67.37, 74.85, 81.72,
-                ],
-            }
-        )
-        fig_comp = px.bar(
-            df_comp,
-            x="Métrica",
-            y="Valor (%)",
-            color="Unidade",
-            barmode="group",
-            text="Valor (%)",
-            color_discrete_map={
-                "Por paciente (43)": COR_AUC,
-                "Por imagem (13.167)": COR_ACC,
-            },
-            template="plotly_dark",
-        )
-        fig_comp.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
-        fig_comp.update_layout(
-            yaxis_range=[0, 108],
-            legend_title_text="",
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-            margin=dict(l=10, r=10, t=40, b=10),
-            height=380,
-        )
-        st.plotly_chart(fig_comp, use_container_width=True)
+    st.subheader("5. Confundidores demográficos")
+    st.write(
+        "A revisão dos metadados mostrou que pacientes sem `CDR` preenchido eram muito mais jovens "
+        "(idade mediana de 23 anos). Uma auditoria anterior registrou AUC de idade de ~`0,83` na base sem filtro. "
+        "Por isso, a base foi filtrada para `Age >= 60` e `CDR` preenchido."
+    )
+    st.info(
+        "Conclusão: parte do desempenho inicial podia refletir idade em vez de sinais das imagens; "
+        "o filtro 60+ reduziu esse confundidor."
+    )
+
+with tab_metricas:
+    st.write(
+        "**Conclusão:** no conjunto de teste com 43 pacientes, o modelo alcançou **AUC 0,9543** "
+        "e **recall 90,00%** (agregado por paciente), com sinais fracos de viés por idade/sexo, "
+        "mas a validação pequena (AUC 0,84, recall 50%) e a atenção no fundo no Grad-CAM mostram "
+        "que o resultado ainda é experimental e não generalizável."
+    )
+
+    st.divider()
+
+    st.subheader("Validação vs. Teste (por paciente)")
+    st.write(
+        "Melhor checkpoint selecionado na **época 1/8** pela AUC de validação por paciente "
+        "(early stopping na época 4)."
+    )
+
+    col_val, col_test = st.columns(2)
+    with col_val:
+        st.markdown("**Validação (24 pacientes)**")
+        v1, v2, v3 = st.columns(3)
+        v1.metric("AUC", "0,8357")
+        v2.metric("Acurácia", "75,00%")
+        v3.metric("Recall", "50,00%")
+    with col_test:
+        st.markdown("**Teste (43 pacientes)**")
+        t1, t2, t3 = st.columns(3)
+        t1.metric("AUC", "0,9543")
+        t2.metric("Acurácia", "83,72%")
+        t3.metric("Recall", "90,00%")
+
+    st.divider()
+
+    st.subheader("Teste: por paciente vs. por imagem")
+    df_comp = pd.DataFrame(
+        {
+            "Métrica": ["Acurácia", "Recall", "AUC"] * 2,
+            "Unidade": ["Por paciente (43)"] * 3 + ["Por imagem (13.167)"] * 3,
+            "Valor (%)": [
+                83.72, 90.00, 95.43,
+                70.46, 67.37, 81.72,
+            ],
+        }
+    )
+    fig_comp = px.bar(
+        df_comp,
+        x="Métrica",
+        y="Valor (%)",
+        color="Unidade",
+        barmode="group",
+        text="Valor (%)",
+        color_discrete_map={
+            "Por paciente (43)": COR_AUC,
+            "Por imagem (13.167)": COR_ACC,
+        },
+        template="plotly_dark",
+    )
+    fig_comp.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
+    fig_comp.update_layout(
+        yaxis_range=[0, 108],
+        legend_title_text="",
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="center", x=0.5),
+        margin=dict(l=10, r=10, t=50, b=10),
+        height=350,
+    )
+    st.plotly_chart(fig_comp, use_container_width=True, config=PLOTLY_CONFIG)
+
+    st.subheader("Distribuição dos dados por classe")
+    df_splits_plot = pd.DataFrame(
+        {
+            "Split": ["Treino (131 pac.)", "Validação (24 pac.)", "Teste (43 pac.)"] * 2,
+            "Classe": ["NonDemented (0)"] * 3 + ["Demented (1)"] * 3,
+            "Imagens": [12368, 2800, 4577, 26168, 3312, 8590],
+        }
+    )
+    fig_splits = px.bar(
+        df_splits_plot,
+        x="Split",
+        y="Imagens",
+        color="Classe",
+        barmode="stack",
+        text="Imagens",
+        color_discrete_map={
+            "NonDemented (0)": COR_NON_DEM,
+            "Demented (1)": COR_DEM,
+        },
+        template="plotly_dark",
+    )
+    fig_splits.update_traces(texttemplate="%{text:,}", textposition="inside")
+    fig_splits.update_layout(
+        legend_title_text="",
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="center", x=0.5),
+        margin=dict(l=10, r=10, t=50, b=10),
+        height=340,
+    )
+    st.plotly_chart(fig_splits, use_container_width=True, config=PLOTLY_CONFIG)
 
     st.subheader("Auditorias de confundidores e subgrupos (AUC)")
     df_audit = pd.DataFrame(
@@ -334,26 +316,41 @@ with tab_metricas:
         xaxis_title="AUC",
         template="plotly_dark",
         margin=dict(l=10, r=20, t=30, b=20),
-        height=320,
+        height=310,
     )
-    st.plotly_chart(fig_audit, use_container_width=True)
+    st.plotly_chart(fig_audit, use_container_width=True, config=PLOTLY_CONFIG)
 
-    st.caption(
-        "Validação: melhor checkpoint na época 1/8 (AUC por paciente `0,8357`, early stopping na época 4, "
-        "acurácia `75,00%`, recall `50,00%`). Grad-CAM vs. limiar de brilho (`>15`): `62,31%` de sobreposição média "
-        "(heurística de brilho, não é máscara anatômica)."
+    st.divider()
+
+    st.subheader("Auditoria visual (Grad-CAM)")
+    st.write(
+        "Os mapas Grad-CAM continuam mostrando **atenção relevante no fundo/bordas** em parte dos exemplos. "
+        "Na medição exploratória, **62,31%** dos pixels no top-20% de ativação do mapa coincidem com pixels "
+        "não escuros da imagem (intensidade > 15) — o que significa que cerca de 38% ainda cai em regiões "
+        "escuras. Como não existem máscaras anatômicas no projeto, essa é apenas uma heurística de brilho, "
+        "não uma prova de foco dentro do cérebro."
     )
+    if GRADCAM_PATH.exists():
+        st.image(
+            str(GRADCAM_PATH),
+            caption="Exemplos de Grad-CAM no conjunto de teste (ferramenta exploratória, não é máscara anatômica).",
+            use_container_width=True,
+        )
+    else:
+        st.info(
+            "O arquivo `gradcam_test_examples.png` não foi encontrado na pasta do app. "
+            "Envie essa imagem para o repositório para que ela apareça aqui."
+        )
 
 with tab_limitacoes:
     st.subheader("Limitações")
     st.markdown(
         """
-- A avaliação atual usa uma única divisão de teste com 43 pacientes.
-- Os resultados de AUC por sexo vêm de grupos pequenos e precisam de validação adicional.
-- O recorte por intensidade não é uma máscara anatômica e pode manter regiões que não pertencem ao cérebro.
-- Grad-CAM é exploratório e não valida foco cerebral exclusivo.
-- Resultados históricos usam experimentos e divisões anteriores e não são diretamente comparáveis ao pipeline 60+ atual.
-- O desempenho em uma única divisão não demonstra generalização para outros conjuntos de dados.
-- O projeto é exclusivamente educacional e não substitui avaliação clínica.
+- **Atenção no fundo:** os mapas Grad-CAM mostram ativações fora do tecido cerebral (fundo/bordas), o que pode indicar atalhos visuais (*shortcut learning*).
+- **Validação instável e amostra pequena:** a validação tem apenas 24 pacientes (AUC `0,8357`, recall `50,00%`) e o teste tem 43 pacientes em uma única divisão.
+- **Subgrupos por sexo:** as AUCs por sexo (28 mulheres e 15 homens) vêm de grupos pequenos e precisam de validação adicional.
+- **Sem máscara anatômica:** o recorte por limiar de intensidade (`> 15`) não segmenta o cérebro e a sobreposição de `62,31%` é apenas uma heurística de brilho.
+- **Comparação histórica:** os experimentos 01 a 04 usam divisões e avaliação por imagem anteriores e não são diretamente comparáveis ao pipeline 60+ atual.
+- **Uso educacional:** o projeto não demonstra generalização clínica e não substitui avaliação médica.
         """
     )
