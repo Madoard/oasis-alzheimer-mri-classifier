@@ -7,17 +7,7 @@
   <p>
     <i>Classificação experimental de MRI com MobileNetV2, PyTorch e avaliação separada por paciente.</i>
   </p>
-## ✦ Interface Streamlit
-
-O dashboard interativo com o histórico dos experimentos, métricas por paciente e por imagem, auditorias de confundidores e visualização do Grad-CAM está disponível online:
-
-<p>
-  <a href="https://oasis-alzheimer-mri-classifier-fdmwbe8xlgjrgduaosfpld.streamlit.app/" target="_blank">
-    <img src="https://img.shields.io/badge/Streamlit_App-FFB7C5?style=for-the-badge&logo=streamlit&logoColor=white" alt="Abrir no Streamlit" />
-  </a>
-</p>
-
-> O app apresenta a documentação e os resultados consolidados do pipeline; ele não realiza inferência em tempo real a partir de novos uploads.
+  
   <p>
     <img src="https://img.shields.io/badge/Python-FFB7C5?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
     <img src="https://img.shields.io/badge/PyTorch-E6E6FA?style=for-the-badge&logo=pytorch&logoColor=555555" alt="PyTorch" />
@@ -31,6 +21,18 @@ O dashboard interativo com o histórico dos experimentos, métricas por paciente
 </div>
 
 <br/>
+
+## ✦ Interface Streamlit
+
+O dashboard interativo com o histórico dos experimentos, métricas por paciente e por imagem, auditorias de confundidores e visualização do Grad-CAM está disponível online:
+
+<p>
+  <a href="https://oasis-alzheimer-mri-classifier-fdmwbe8xlgjrgduaosfpld.streamlit.app/" target="_blank">
+    <img src="https://img.shields.io/badge/Streamlit_App-FFB7C5?style=for-the-badge&logo=streamlit&logoColor=white" alt="Abrir no Streamlit" />
+  </a>
+</p>
+
+> O app apresenta a documentação e os resultados consolidados do pipeline; ele não realiza inferência em tempo real a partir de novos uploads.
 
 ## ✦ Sobre o projeto
 
