@@ -26,7 +26,7 @@
 
 O dashboard interativo com o histórico dos experimentos, métricas por paciente e por imagem, auditorias de confundidores e visualização do Grad-CAM está disponível online:
 
-<p>
+<p align="center">
   <a href="https://oasis-alzheimer-mri-classifier-fdmwbe8xlgjrgduaosfpld.streamlit.app/" target="_blank">
     <img src="https://img.shields.io/badge/Streamlit_App-FFB7C5?style=for-the-badge&logo=streamlit&logoColor=white" alt="Abrir no Streamlit" />
   </a>
