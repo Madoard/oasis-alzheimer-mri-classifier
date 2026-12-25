@@ -7,7 +7,7 @@ import streamlit as st
 
 st.set_page_config(
     page_title="OASIS Alzheimer MRI Classifier",
-    layout="centered",
+    layout="wide",
 )
 
 st.title("OASIS Alzheimer MRI Classifier")
