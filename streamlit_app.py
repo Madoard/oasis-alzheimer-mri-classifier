@@ -124,7 +124,7 @@ with tab_timeline:
     c1.metric("Acurácia", "82,20%")
     c2.metric("Recall (Demented)", "81,00%")
     c3.metric("AUC", "0,8876")
-    st.info("Conclusão: o modelo aprendeu rápido, mas ainda sem qualquer verificação de onde estava olhando na imagem.")
+    st.info("Conclusão: as métricas iniciais foram promissoras, mas ainda não se sabia em que o modelo se baseava para decidir.")
 
     st.divider()
 
